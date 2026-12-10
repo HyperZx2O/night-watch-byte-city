@@ -809,6 +809,8 @@ def combine_matches(
         for rule in matches
         if rule["then"]["decision"] == decision
     ]
+    if len(reason_codes) > 1:
+        reason_codes = [code for code in reason_codes if code != "NONE"] or ["NONE"]
     freeze = decision == "DECLINE" and any(
         rule["then"].get("freeze", False)
         for rule in matches

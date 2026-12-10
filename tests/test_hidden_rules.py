@@ -10,7 +10,11 @@ from fastapi.testclient import TestClient
 from features import FEATURES
 from main import _sessions, app
 from rules import combine_matches, compile_ruleset, evaluate_compiled
-from conftest import CUSTOMER, rules_payload as public_rules, start_session as start_public
+from conftest import (
+    CUSTOMER,
+    rules_payload as public_rules,
+    start_session as start_public,
+)
 
 TS = "2026-12-10T22:30:00+06:00"
 DEFAULT = {"decision": "APPROVE", "reason": "NONE"}
@@ -211,6 +215,29 @@ def test_no_freeze_without_matched_decline_winner():
 
     combined = combine_matches([compiled[0]], DEFAULT)
     assert combined["freeze"] is False
+
+
+def test_none_dropped_when_other_reason_codes_present():
+    compiled = compile_ruleset(
+        ruleset(
+            rule(
+                "R-NONE",
+                "If the amount is at least 100 Taka, decline it with no fraud "
+                "reason, and keep checking the rest.",
+                priority=10,
+            ),
+            rule(
+                "R-MULE",
+                "If the amount is at least 100 Taka, decline it as mule "
+                "activity, and keep checking the rest.",
+                priority=20,
+            ),
+        )
+    )
+    result = evaluate(compiled, event(amount=500))
+    assert result["decision"] == "DECLINE"
+    assert result["matched_rules"] == ["R-NONE", "R-MULE"]
+    assert result["reason_codes"] == ["MULE_ACTIVITY"]
 
 
 def test_item23_disabled_rule_has_no_effect_on_decision_or_facts():
