@@ -128,7 +128,7 @@ Error responses are `{"error":"<CODE>"}` with both status and code graded:
 ├── scripts/benchmark.py  # Offline latency benchmark (median/p95)
 ├── README.md
 ├── doc/               # Problem statement, rule language, Night 0 scenario
-└── test_*.py          # Validation, ordering, ledger, verdicts, compiler, features, Night 0
+└── tests/             # Validation, ordering, ledger, verdicts, compiler, features, Night 0
 ```
 
 ## Spec decisions
