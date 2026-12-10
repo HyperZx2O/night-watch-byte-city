@@ -153,4 +153,5 @@ b. DECLINE `balance_after`. For `DECLINE`, `balance_after` is the available
 
 ## AI tools used
 
-- OpenCode (no other AI tools used)
+- Claude guided the entire project.
+- OpenCode (models HY4 and Muse Ember 1.1) was used to build the project.
