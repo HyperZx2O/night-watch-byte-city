@@ -126,6 +126,17 @@ def test_item8_memo_null_and_memo_absent_both_accepted_on_transfer(client):
     assert absent_memo.json()["decision"] == "APPROVE"
 
 
+def test_memo_wrong_type_is_invalid_and_does_not_take_seq(client):
+    start(client)
+    bad = client.post("/decide", json=transfer(2, memo=123))
+    assert bad.status_code == 400
+    assert bad.json() == {"error": "INVALID_FIELD"}
+
+    good = client.post("/decide", json=transfer(2, memo="ok"))
+    assert good.status_code == 200, good.text
+    assert good.json()["decision"] == "APPROVE"
+
+
 def test_item10_future_first_seen_accepted(client):
     start(client)
     response = client.post("/decide", json=transfer(2, first_seen="2099-01-01"))

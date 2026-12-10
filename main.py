@@ -297,6 +297,13 @@ def validate_event_fields(body: dict[str, Any]) -> JSONResponse | None:
     for field in STRING_FIELDS.get(kind, ()):
         if not isinstance(body[field], str):
             return error(400, "INVALID_FIELD")
+    if (
+        kind in ("TRANSFER", "MFS_CASHOUT")
+        and "memo" in body
+        and body["memo"] is not None
+        and not isinstance(body["memo"], str)
+    ):
+        return error(400, "INVALID_FIELD")
     if kind in MONEY_TYPES and not isinstance(body["account_id"], str):
         return error(400, "INVALID_FIELD")
     return None
