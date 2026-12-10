@@ -4,7 +4,9 @@ import hashlib
 import json
 import logging
 import re
-from datetime import datetime
+import sys
+import time
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -19,6 +21,97 @@ from rules import (
 
 app = FastAPI()
 logger = logging.getLogger(__name__)
+decide_logger = logging.getLogger("decide")
+decide_logger.setLevel(logging.INFO)
+decide_logger.propagate = False
+if not decide_logger.handlers:
+    _handler = logging.StreamHandler(sys.stdout)
+    _handler.setFormatter(logging.Formatter("%(message)s"))
+    decide_logger.addHandler(_handler)
+
+
+class DecideLogMiddleware:
+    """One structured log line per /decide request (metadata only, no bodies)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http" or scope.get("path") != "/decide":
+            await self.app(scope, receive, send)
+            return
+        started = time.perf_counter()
+        body = b""
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                break
+            body += message.get("body", b"")
+            if not message.get("more_body", False):
+                break
+        replayed = False
+
+        async def receive_replay():
+            nonlocal replayed
+            if not replayed:
+                replayed = True
+                return {"type": "http.request", "body": body, "more_body": False}
+            return await receive()
+
+        status = 500
+        chunks: list[bytes] = []
+        captured = 0
+
+        async def send_wrapper(message):
+            nonlocal status, captured
+            if message["type"] == "http.response.start":
+                status = message["status"]
+            elif message["type"] == "http.response.body":
+                chunk = message.get("body", b"")
+                if captured < 65536:
+                    chunks.append(chunk[: 65536 - captured])
+                captured += len(chunk)
+            await send(message)
+
+        try:
+            await self.app(scope, receive_replay, send_wrapper)
+        finally:
+            try:
+                record: dict[str, Any] = {
+                    "ts": datetime.now(timezone.utc).isoformat(),
+                    "method": scope.get("method"),
+                    "path": "/decide",
+                    "status": status,
+                    "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+                }
+                try:
+                    parsed = json.loads(body or b"{}")
+                except Exception:
+                    parsed = None
+                if isinstance(parsed, dict):
+                    if isinstance(parsed.get("session_id"), str):
+                        record["session_id"] = parsed["session_id"]
+                    if isinstance(parsed.get("seq"), int) and not isinstance(
+                        parsed.get("seq"), bool
+                    ):
+                        record["seq"] = parsed["seq"]
+                    if isinstance(parsed.get("type"), str):
+                        record["type"] = parsed["type"]
+                try:
+                    response = json.loads(b"".join(chunks) or b"{}")
+                except Exception:
+                    response = None
+                if isinstance(response, dict):
+                    if isinstance(response.get("decision"), str):
+                        record["decision"] = response["decision"]
+                    elif isinstance(response.get("error"), str):
+                        record["error"] = response["error"]
+                decide_logger.info(json.dumps(record))
+            except Exception:
+                pass
+
+
+app.add_middleware(DecideLogMiddleware)
 
 ACK: dict[str, Any] = {
     "decision": "ACK",
