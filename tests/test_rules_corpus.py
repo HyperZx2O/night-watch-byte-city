@@ -190,6 +190,8 @@ CORPUS = {
     "If it is not the case that the payee is new,": {
         "not": leaf("counterparty.is_new", "eq", True)
     },
+    "If all of an empty list of conditions are met, which is always true,": {"all": []},
+    "If any one of an empty list of conditions, which is never true,": {"any": []},
     # --- SIM recency and other numeric facts ---------------------------------
     "If the customer's SIM was swapped 60 minutes ago or less,": leaf(
         "f.mins_since_sim_swap", "lte", 60

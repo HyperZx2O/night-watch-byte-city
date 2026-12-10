@@ -588,6 +588,13 @@ def parse_condition(text: str) -> dict[str, Any]:
         raise CompileError("empty condition")
     if text.startswith("it is not the case that "):
         return {"not": parse_condition(text[len("it is not the case that ") :])}
+    if text == "all of an empty list of conditions are met, which is always true":
+        return {"all": []}
+    if text in (
+        "any one of an empty list of conditions, which is never true",
+        "one of an empty list of conditions, which is never true",
+    ):
+        return {"any": []}
 
     leaf = None
     for shape in SHAPES:
