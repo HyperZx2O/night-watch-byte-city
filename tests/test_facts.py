@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from main import _sessions, app
 
 NIGHT = json.loads(
-    (Path(__file__).parent / "doc" / "Night_Watch_Night_0.json").read_text()
+    (Path(__file__).parent.parent / "doc" / "Night_Watch_Night_0.json").read_text()
 )
 
 

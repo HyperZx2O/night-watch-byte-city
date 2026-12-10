@@ -15,7 +15,7 @@ from features import FEATURES
 from rules import EVENT_FACTS, CompileError, compile_ruleset
 
 NIGHT = json.loads(
-    (Path(__file__).parent / "doc" / "Night_Watch_Night_0.json").read_text()
+    (Path(__file__).parent.parent / "doc" / "Night_Watch_Night_0.json").read_text()
 )
 R2 = NIGHT["deliveries"][4]["event"]["rules"]
 
