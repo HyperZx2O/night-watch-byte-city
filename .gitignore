@@ -1,0 +1,33 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Test / lint caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+
+# Build artifacts
+*.egg-info/
+build/
+dist/
+
+# Local environment and logs
+.env
+*.log
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Local spec documents (not part of the submission), except the Night 0
+# replay fixture that the test suite reads.
+doc/*
+!doc/Night_Watch_Night_0.json
+docs/
